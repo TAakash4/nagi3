@@ -40,7 +40,7 @@ export async function updateDailySummary(chatId: number): Promise<void> {
       set: { content, updatedAt: new Date() },
     });
   } catch (err) {
-    logger.warn({ message: describeError(err).message }, "Daily summary update failed (non-critical)");
+    logger.warn(describeError(err), "Daily summary update failed (non-critical)");
   }
 }
 

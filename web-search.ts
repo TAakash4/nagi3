@@ -1,3 +1,5 @@
+import { redactSecrets } from "./logger";
+
 export type SearchResponse = {
   status?: string;
   incomplete_details?: { reason?: string } | null;
@@ -87,7 +89,8 @@ export function describeSearchError(err: unknown): string {
   const message = apiMessage ?? (typeof source?.message === "string" ? source.message : undefined);
   const trimmed = message?.trim();
   if (!trimmed) return "原因不明";
-  return trimmed.length > 200 ? `${trimmed.slice(0, 200)}…` : trimmed;
+  const redacted = redactSecrets(trimmed);
+  return redacted.length > 200 ? `${redacted.slice(0, 200)}…` : redacted;
 }
 
 // モデルがそのツールに対応していない場合のエラーを判別する。
