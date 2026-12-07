@@ -1,4 +1,4 @@
-import { logger } from "../logger";
+import { describeError, logger } from "../logger";
 import {
   buildSearchRequest,
   describeSearchError,
@@ -20,7 +20,7 @@ export async function searchWeb(query: string): Promise<string> {
       lastError = err;
       if (!isUnsupportedToolError(err)) throw err;
       logger.warn(
-        { tool: tool.type, model: searchModel, message: describeSearchError(err) },
+        { ...describeError(err), tool: tool.type, model: searchModel, message: describeSearchError(err) },
         "Web search tool unsupported for this model, trying the next tool type",
       );
     }

@@ -49,7 +49,7 @@ async function runSearchToolCall(
     return await searchWeb(query);
   } catch (err) {
     logger.warn(
-      { model: searchModel, message: describeSearchError(err) },
+      { ...describeError(err), model: searchModel, message: describeSearchError(err) },
       "Web search failed during conversation",
     );
     return "検索できなかった。手持ちの範囲で答えて、確かめられていないことは確かめられていないと伝えて。";
@@ -174,7 +174,7 @@ export function startBot(): TelegramBot {
     } catch (err) {
       const reason = describeSearchError(err);
       logger.error(
-        { errorType: describeError(err).errorType, model: searchModel, message: reason },
+        { ...describeError(err), model: searchModel, message: reason },
         "OpenAI API error (web search)",
       );
       await bot.sendMessage(chatId, `（検索につながらなかった：${reason}）`);
