@@ -43,7 +43,7 @@ export async function extractMemoryCandidate(bot: TelegramBot, chatId: number): 
       `条件：\n` +
       `・一時的な出来事（今日疲れた等）は除外\n` +
       `・本人が述べていない推測は除外\n` +
-      `・種類は value / principle / goal / learning / profile のいずれか\n` +
+      `・種類は ${memoryTypes.join(" / ")} のいずれか\n` +
       `・既存または確認中の情報と重複する場合、候補なしにする\n` +
       `・候補がなければ candidate を null にする\n` +
       `JSONのみ返答: { "candidate": { "type": "goal", "content": "..." } | null }\n\n会話:\n${transcript}`;
