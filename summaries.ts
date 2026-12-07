@@ -1,9 +1,10 @@
 import { bigint, date, pgTable, serial, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { summaryPeriodTypes } from "./enum-values";
 
 export const summariesTable = pgTable("summaries", {
   id: serial("id").primaryKey(),
   chatId: bigint("chat_id", { mode: "number" }).notNull(),
-  periodType: text("period_type", { enum: ["daily", "weekly"] }).notNull().default("daily"),
+  periodType: text("period_type", { enum: summaryPeriodTypes }).notNull().default("daily"),
   periodStart: date("period_start").notNull(),
   content: text("content").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

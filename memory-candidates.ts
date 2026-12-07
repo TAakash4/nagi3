@@ -1,14 +1,14 @@
+import { memoryCandidateStatuses, memoryTypes, type MemoryType } from "./enum-values";
 import { bigint, serial, text, timestamp, pgTable } from "drizzle-orm/pg-core";
 
-export const memoryTypes = ["value", "principle", "goal", "learning", "profile"] as const;
-export type MemoryType = (typeof memoryTypes)[number];
+export { memoryTypes, type MemoryType };
 
 export const memoryCandidatesTable = pgTable("memory_candidates", {
   id: serial("id").primaryKey(),
   chatId: bigint("chat_id", { mode: "number" }).notNull(),
   type: text("type", { enum: memoryTypes }).notNull(),
   content: text("content").notNull(),
-  status: text("status", { enum: ["pending", "saved", "dismissed"] })
+  status: text("status", { enum: memoryCandidateStatuses })
     .notNull()
     .default("pending"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
