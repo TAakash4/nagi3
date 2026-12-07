@@ -22,7 +22,7 @@ import {
   preferencesTable,
   summariesTable,
 } from "./db";
-import { logger } from "./logger";
+import { describeError, logger } from "./logger";
 import {
   changeProjectStatus,
   parseProjectStatusChange,
@@ -174,7 +174,7 @@ export function startBot(): TelegramBot {
     } catch (err) {
       const reason = describeSearchError(err);
       logger.error(
-        { errorType: err instanceof Error ? err.name : "UnknownError", model: searchModel, message: reason },
+        { errorType: describeError(err).errorType, model: searchModel, message: reason },
         "OpenAI API error (web search)",
       );
       await bot.sendMessage(chatId, `（検索につながらなかった：${reason}）`);
@@ -228,7 +228,7 @@ export function startBot(): TelegramBot {
       await bot.answerCallbackQuery(query.id, { text: action === "save" ? "保存しました" : "見送りました" });
     } catch (err) {
       logger.error({
-        errorType: err instanceof Error ? err.name : "UnknownError",
+        errorType: describeError(err).errorType,
         chatId,
         candidateId,
       }, "Memory candidate resolution failed");
@@ -297,7 +297,7 @@ export function startBot(): TelegramBot {
       const assistantMessageId = await appendMessage(chatId, "assistant", reply);
       await bot.sendMessage(chatId, reply);
       void saveResponseFeedback(chatId, assistantMessageId, text, reply).catch((err) => {
-        logger.warn({ message: err instanceof Error ? err.message : String(err) }, "Response feedback save failed (non-critical)");
+        logger.warn({ message: describeError(err).message }, "Response feedback save failed (non-critical)");
       });
 
       const turns = await incrementTurnCount(chatId);
@@ -307,7 +307,7 @@ export function startBot(): TelegramBot {
       }
     } catch (err) {
       logger.error(
-        { errorType: err instanceof Error ? err.name : "UnknownError", message: err instanceof Error ? err.message : String(err) },
+        describeError(err),
         "OpenAI API error (text)",
       );
       await bot.sendMessage(chatId, "（通信エラー）");
