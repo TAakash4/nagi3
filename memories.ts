@@ -1,12 +1,11 @@
 import { pgTable, text, serial, bigint, timestamp } from "drizzle-orm/pg-core";
+import { memoryTypes } from "./enum-values";
 
 export const memoriesTable = pgTable("memories", {
   id: serial("id").primaryKey(),
   chatId: bigint("chat_id", { mode: "number" }).notNull(),
   content: text("content").notNull(),
-  type: text("type", {
-    enum: ["value", "principle", "goal", "learning", "profile"],
-  }).notNull().default("profile"),
+  type: text("type", { enum: memoryTypes }).notNull().default("profile"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

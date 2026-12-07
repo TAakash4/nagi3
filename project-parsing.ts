@@ -1,5 +1,6 @@
-export const projectStatuses = ["active", "paused", "completed", "archived"] as const;
-export type ProjectStatus = (typeof projectStatuses)[number];
+import { projectStatuses, type ProjectStatus } from "./enum-values";
+
+export { projectStatuses, type ProjectStatus };
 
 const PROJECT_STATUS_LABELS: Record<ProjectStatus, string> = {
   active: "進行中",

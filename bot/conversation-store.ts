@@ -7,10 +7,11 @@ import {
   preferencesTable,
   projectsTable,
 } from "../db";
+import type { ConversationRole } from "../enum-values";
 
 export async function loadHistory(
   chatId: number,
-): Promise<Array<{ role: "user" | "assistant"; content: string }>> {
+): Promise<Array<{ role: ConversationRole; content: string }>> {
   const rows = await db
     .select()
     .from(conversationHistoryTable)
@@ -22,7 +23,7 @@ export async function loadHistory(
 
 export async function appendMessage(
   chatId: number,
-  role: "user" | "assistant",
+  role: ConversationRole,
   content: string,
 ): Promise<number> {
   const [message] = await db.insert(conversationHistoryTable).values({ chatId, role, content }).returning({
