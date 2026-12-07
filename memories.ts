@@ -1,7 +1,5 @@
 import { pgTable, text, serial, bigint, timestamp } from "drizzle-orm/pg-core";
 import { memoryTypes } from "./enum-values";
-import { createInsertSchema } from "drizzle-zod";
-import { z } from "zod/v4";
 
 export const memoriesTable = pgTable("memories", {
   id: serial("id").primaryKey(),

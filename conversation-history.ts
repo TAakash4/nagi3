@@ -1,7 +1,5 @@
 import { pgTable, text, serial, bigint, timestamp } from "drizzle-orm/pg-core";
 import { conversationRoles } from "./enum-values";
-import { createInsertSchema } from "drizzle-zod";
-import { z } from "zod/v4";
 
 export const conversationHistoryTable = pgTable("conversation_history", {
   id: serial("id").primaryKey(),
