@@ -2,7 +2,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { Client } from "pg";
 
-import { logger } from "./logger";
+import { describeError, logger } from "./logger";
 
 export async function runMigrations(): Promise<void> {
   const connectionString = process.env.DATABASE_URL;
@@ -46,7 +46,7 @@ export async function runMigrations(): Promise<void> {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   runMigrations().catch((error: unknown) => {
-    logger.error({ errorType: error instanceof Error ? error.name : "UnknownError" }, "Database migration failed");
+    logger.error({ errorType: describeError(error).errorType }, "Database migration failed");
     process.exitCode = 1;
   });
 }

@@ -5,7 +5,7 @@ import { looksLikeUnnecessaryQuestion } from "../response-policy";
 import { japanDate } from "./conversation-store";
 import { openaiClient, textModel } from "./openai-client";
 import { stripThinking } from "./prompts";
-import { logger } from "../logger";
+import { describeError, logger } from "../logger";
 
 export async function updateDailySummary(chatId: number): Promise<void> {
   try {
@@ -40,7 +40,7 @@ export async function updateDailySummary(chatId: number): Promise<void> {
       set: { content, updatedAt: new Date() },
     });
   } catch (err) {
-    logger.warn({ message: err instanceof Error ? err.message : String(err) }, "Daily summary update failed (non-critical)");
+    logger.warn({ message: describeError(err).message }, "Daily summary update failed (non-critical)");
   }
 }
 

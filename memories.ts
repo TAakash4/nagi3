@@ -11,10 +11,4 @@ export const memoriesTable = pgTable("memories", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-export const insertMemorySchema = createInsertSchema(memoriesTable).omit({
-  id: true,
-  createdAt: true,
-});
-
-export type InsertMemory = z.infer<typeof insertMemorySchema>;
 export type Memory = typeof memoriesTable.$inferSelect;

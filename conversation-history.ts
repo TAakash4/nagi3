@@ -11,9 +11,4 @@ export const conversationHistoryTable = pgTable("conversation_history", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-export const insertConversationHistorySchema = createInsertSchema(
-  conversationHistoryTable
-).omit({ id: true, createdAt: true });
-
-export type InsertConversationHistory = z.infer<typeof insertConversationHistorySchema>;
 export type ConversationHistory = typeof conversationHistoryTable.$inferSelect;
