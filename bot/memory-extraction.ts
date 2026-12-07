@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 
 import { db, memoriesTable, memoryCandidatesTable } from "../db";
 import { memoryTypes, type MemoryType } from "../memory-candidates";
-import { logger } from "../logger";
+import { describeError, logger } from "../logger";
 import { loadHistory, loadMemories } from "./conversation-store";
 import { openaiClient, textModel } from "./openai-client";
 
@@ -87,7 +87,7 @@ export async function extractMemoryCandidate(bot: TelegramBot, chatId: number): 
     logger.info({ chatId, candidateId: created.id }, "Memory candidate created");
   } catch (err) {
     logger.warn(
-      { errorType: err instanceof Error ? err.name : "UnknownError", message: err instanceof Error ? err.message : String(err) },
+      describeError(err),
       "OpenAI memory candidate extraction failed (non-critical)",
     );
   }
