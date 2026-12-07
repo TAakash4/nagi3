@@ -1,7 +1,7 @@
 import type TelegramBot from "node-telegram-bot-api";
 import { and, eq } from "drizzle-orm";
 
-import { db, memoriesTable, memoryCandidatesTable } from "../db";
+import { db, memoryCandidatesTable } from "../db";
 import { memoryTypes, type MemoryType } from "../memory-candidates";
 import { logger } from "../logger";
 import { loadHistory, loadMemories } from "./conversation-store";
