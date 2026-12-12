@@ -24,6 +24,8 @@ Railwayの既存設定に合わせて、APIキーは `LLM_API_KEY`、モデル�
 
 通常の会話でも、凪が「手持ちの知識では確かめられない」と判断したときだけ自動で検索します。`LLM_MODEL` 側は `search_web` という関数ツールで検索の要否を判断するだけで、実際の検索は `SEARCH_MODEL` が行います。検索は1往復のみで、失敗しても会話は止まりません。調べものだけをしたいときは今までどおり `/search` を使えます。
 
+推論するモデル（`gpt-6-luna` など）を使うときは、推論の強さを `LLM_REASONING_EFFORT`（会話・記憶候補抽出・日次要約）と `SEARCH_REASONING_EFFORT`（検索）で指定します。値は `none`、`minimal`、`low`、`medium`、`high` のいずれかで、それ以外の値では起動時に止まります。未設定ならリクエストに推論設定を付けません。`gpt-6-luna` は Chat Completions で関数ツールを使うときに `none` が必要なので、`LLM_REASONING_EFFORT=none` にしてください。推論の既定は `medium` で、出力上限の小さい会話では推論にトークンを使い切って本文が空になることがあります。
+
 トークンや API キーをソースへ書き込まず、Replit Secrets または移行先のシークレット管理機能から環境変数として渡してください。時刻に依存する応答は実行環境のタイムゾーンにかかわらず `Asia/Tokyo` を使います。
 
 ## 記憶候補
@@ -52,6 +54,6 @@ Railwayの既存設定に合わせて、APIキーは `LLM_API_KEY`、モデル�
 
 ## Railway
 
-Railwayのサービスには `DATABASE_URL`、`TELEGRAM_BOT_TOKEN`、`LLM_API_KEY`、`LLM_MODEL=gpt-4o-mini`、`SEARCH_MODEL=gpt-4o` を設定してください。`PORT` はRailwayが自動設定します。OpenAI公式APIへ接続するため、独自のベースURLは不要です。`railway.json` に起動コマンド、`/health` のヘルスチェック、失敗時の再起動方針を定義しています。
+Railwayのサービスには `DATABASE_URL`、`TELEGRAM_BOT_TOKEN`、`LLM_API_KEY`、`LLM_MODEL=gpt-6-luna`、`LLM_REASONING_EFFORT=none`、`SEARCH_MODEL=gpt-6-luna`、`SEARCH_REASONING_EFFORT=low` を設定してください。`PORT` はRailwayが自動設定します。OpenAI公式APIへ接続するため、独自のベースURLは不要です。`railway.json` に起動コマンド、`/health` のヘルスチェック、失敗時の再起動方針を定義しています。
 
 Telegramのlong pollingでは同じBot Tokenを使うプロセスを複数同時に起動できません。レプリカ数は **1** にしてください。

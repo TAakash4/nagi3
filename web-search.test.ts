@@ -80,6 +80,14 @@ test("検索リクエストはモデルに必ず検索させる", () => {
   assert.deepEqual(request.tools, [webSearchTools[0]]);
 });
 
+test("推論の強さを渡したときだけ検索リクエストに reasoning を付ける", () => {
+  const withEffort = buildSearchRequest("最近の月面探査", "gpt-6-luna", webSearchTools[1], "low");
+  assert.deepEqual(withEffort.reasoning, { effort: "low" });
+
+  const withoutEffort = buildSearchRequest("最近の月面探査", "gpt-4o", webSearchTools[0]);
+  assert.equal("reasoning" in withoutEffort, false);
+});
+
 test("通常会話の検索ツールは query だけを受け取る", () => {
   assert.equal(searchFunctionTool.function.name, "search_web");
   assert.deepEqual(searchFunctionTool.function.parameters.required, ["query"]);

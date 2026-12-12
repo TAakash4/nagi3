@@ -66,12 +66,18 @@ export function parseSearchQuery(rawArguments: string): string | null {
 
 export const searchMaxOutputTokens = 1200;
 
+// 推論するモデル（gpt-6-luna など）向けの推論の強さ。会話用と検索用で同じ値を使う。
+export const reasoningEfforts = ["none", "minimal", "low", "medium", "high"] as const;
+export type ReasoningEffort = (typeof reasoningEfforts)[number];
+
 // tool_choice の既定は "auto" で、モデルが「検索しなくても答えられる」と判断すると
 // 検索せずに手持ちの知識だけで答えてしまう。/search では必ず検索させる。
+// effort が未指定なら推論設定を送らず、今までと同じリクエストにする。
 export function buildSearchRequest(
   query: string,
   model: string,
   tool: (typeof webSearchTools)[number],
+  effort?: ReasoningEffort,
 ) {
   return {
     model,
@@ -80,6 +86,7 @@ export function buildSearchRequest(
     instructions: searchInstructions,
     input: query,
     max_output_tokens: searchMaxOutputTokens,
+    ...(effort && { reasoning: { effort } }),
   };
 }
 

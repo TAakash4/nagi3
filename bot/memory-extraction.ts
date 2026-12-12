@@ -5,7 +5,7 @@ import { db, memoryCandidatesTable } from "../db";
 import { memoryTypes, type MemoryType } from "../memory-candidates";
 import { describeError, logger } from "../logger";
 import { loadHistory, loadMemories } from "./conversation-store";
-import { openaiClient, textModel } from "./openai-client";
+import { openaiClient, textModel, textReasoningEffort } from "./openai-client";
 
 const MEMORY_LABELS: Record<MemoryType, string> = {
   value: "価値観",
@@ -51,6 +51,7 @@ export async function extractMemoryCandidate(bot: TelegramBot, chatId: number): 
     const res = await openaiClient.chat.completions.create({
       model: textModel,
       max_completion_tokens: 512,
+      ...(textReasoningEffort && { reasoning_effort: textReasoningEffort }),
       response_format: { type: "json_object" },
       messages: [
         {

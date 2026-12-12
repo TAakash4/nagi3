@@ -12,7 +12,7 @@ import {
 } from "./bot/conversation-store";
 import { saveResponseFeedback, updateDailySummary } from "./bot/feedback";
 import { extractMemoryCandidate } from "./bot/memory-extraction";
-import { openaiClient, searchModel, textModel } from "./bot/openai-client";
+import { openaiClient, searchModel, textModel, textReasoningEffort } from "./bot/openai-client";
 import { searchWeb } from "./bot/web-search-runner";
 import { buildSystemPrompt, emptyResponseFallback, stripThinking } from "./bot/prompts";
 import {
@@ -276,6 +276,7 @@ export function startBot(): TelegramBot {
       let response = await openaiClient.chat.completions.create({
         model: textModel,
         max_completion_tokens: 300,
+        ...(textReasoningEffort && { reasoning_effort: textReasoningEffort }),
         tools: [searchFunctionTool, datetimeFunctionTool],
         messages,
       });
@@ -295,6 +296,7 @@ export function startBot(): TelegramBot {
         response = await openaiClient.chat.completions.create({
           model: textModel,
           max_completion_tokens: 300,
+          ...(textReasoningEffort && { reasoning_effort: textReasoningEffort }),
           messages,
         });
       }

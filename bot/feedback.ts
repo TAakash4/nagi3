@@ -3,7 +3,7 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { conversationFeedbackTable, conversationHistoryTable, db, summariesTable } from "../db";
 import { looksLikeUnnecessaryQuestion } from "../response-policy";
 import { japanDate } from "./conversation-store";
-import { openaiClient, textModel } from "./openai-client";
+import { openaiClient, textModel, textReasoningEffort } from "./openai-client";
 import { stripThinking } from "./prompts";
 import { describeError, logger } from "../logger";
 
@@ -23,6 +23,7 @@ export async function updateDailySummary(chatId: number): Promise<void> {
     const response = await openaiClient.chat.completions.create({
       model: textModel,
       max_completion_tokens: 180,
+      ...(textReasoningEffort && { reasoning_effort: textReasoningEffort }),
       messages: [
         { role: "system", content: "ユーザー本人が述べた事実だけを、日次記録として日本語3項目以内で簡潔に要約してください。推測や助言は含めません。" },
         { role: "user", content: userMessages.reverse().map((message) => message.content).join("\n") },
