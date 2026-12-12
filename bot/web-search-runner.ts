@@ -6,14 +6,14 @@ import {
   isUnsupportedToolError,
   webSearchTools,
 } from "../web-search";
-import { openaiClient, searchModel } from "./openai-client";
+import { openaiClient, searchModel, searchReasoningEffort } from "./openai-client";
 
 export async function searchWeb(query: string): Promise<string> {
   let lastError: unknown;
   for (const tool of webSearchTools) {
     try {
       const response = await openaiClient.responses.create(
-        buildSearchRequest(query, searchModel, tool),
+        buildSearchRequest(query, searchModel, tool, searchReasoningEffort),
       );
       return formatSearchResponse(response);
     } catch (err) {
