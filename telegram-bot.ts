@@ -22,6 +22,7 @@ import {
   preferencesTable,
   summariesTable,
 } from "./db";
+import { datetimeFunctionTool, formatCurrentDatetime } from "./datetime-tool";
 import { describeError, logger } from "./logger";
 import {
   changeProjectStatus,
@@ -54,6 +55,19 @@ async function runSearchToolCall(
     );
     return "検索できなかった。手持ちの範囲で答えて、確かめられていないことは確かめられていないと伝えて。";
   }
+}
+
+// 凪が呼んだ道具を、名前で振り分けて実行する。
+// 検索の言葉など会話の中身はログに残さず、道具の名前だけ出す。
+async function runToolCall(
+  call: OpenAI.Chat.Completions.ChatCompletionMessageToolCall,
+): Promise<string> {
+  const name = call.type === "function" ? call.function.name : call.type;
+  logger.info({ tool: name }, "Tool called");
+
+  if (name === datetimeFunctionTool.function.name) return formatCurrentDatetime();
+  if (name === searchFunctionTool.function.name) return runSearchToolCall(call);
+  return "その道具は使えない。";
 }
 
 const token = process.env.TELEGRAM_BOT_TOKEN;
@@ -262,11 +276,11 @@ export function startBot(): TelegramBot {
       let response = await openaiClient.chat.completions.create({
         model: textModel,
         max_completion_tokens: 300,
-        tools: [searchFunctionTool],
+        tools: [searchFunctionTool, datetimeFunctionTool],
         messages,
       });
 
-      // 検索は1往復だけ。2回目はツールを渡さないので必ず本文が返る。
+      // 道具は1往復だけ。2回目はツールを渡さないので必ず本文が返る。
       const toolCalls = response.choices[0]?.message?.tool_calls ?? [];
       if (toolCalls.length > 0) {
         messages.push(response.choices[0]!.message);
@@ -274,7 +288,7 @@ export function startBot(): TelegramBot {
           messages.push({
             role: "tool",
             tool_call_id: call.id,
-            content: await runSearchToolCall(call),
+            content: await runToolCall(call),
           });
         }
         await bot.sendChatAction(chatId, "typing");
