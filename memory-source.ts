@@ -2,6 +2,7 @@
 import type { ConversationRole, MemoryType } from "./enum-values";
 
 const QUOTE_MAX_LENGTH = 100;
+const LIST_QUOTE_LENGTH = 20;
 
 export const MEMORY_LABELS: Record<MemoryType, string> = {
   value: "価値観",
@@ -62,4 +63,30 @@ export function formatCandidateCard(candidate: {
     `内容：${candidate.content}`,
     `根拠：「${candidate.quote}」（${month}/${day} ${hour}:${minute}）`,
   ].join("\n");
+}
+
+function formatJapanDay(date: Date): string {
+  const { month, day } = japanParts(date);
+  return `${month}/${day}`;
+}
+
+// /memory の1件分。根拠の抜き書きが無い記憶は「出所なし」にする。
+export function formatMemoryLine(memory: {
+  id: number;
+  type: MemoryType;
+  content: string;
+  sourceQuote: string | null;
+  sourceAt: Date | null;
+  confirmedAt: Date | null;
+}): string {
+  const head = `#${memory.id} ${MEMORY_LABELS[memory.type]}：${memory.content}`;
+  if (!memory.sourceQuote) return `${head}\n　（出所なし）`;
+
+  const chars = Array.from(memory.sourceQuote);
+  const quote = chars.length > LIST_QUOTE_LENGTH
+    ? `${chars.slice(0, LIST_QUOTE_LENGTH).join("")}…`
+    : memory.sourceQuote;
+  const said = memory.sourceAt ? ` ${formatJapanDay(memory.sourceAt)}` : "";
+  const confirmed = memory.confirmedAt ? ` ／ 確認 ${formatJapanDay(memory.confirmedAt)}` : "";
+  return `${head}\n　根拠「${quote}」${said}${confirmed}`;
 }

@@ -4,10 +4,12 @@ import {
   conversationHistoryTable,
   db,
   memoriesTable,
+  memoryCandidatesTable,
   preferencesTable,
   projectsTable,
 } from "../db";
 import type { ConversationRole } from "../enum-values";
+import type { Memory } from "../memories";
 import type { HistoryRow } from "../memory-source";
 
 export async function loadHistory(
@@ -46,15 +48,26 @@ export async function appendMessage(
 }
 
 export async function clearHistory(chatId: number): Promise<void> {
-  await db.delete(conversationHistoryTable).where(eq(conversationHistoryTable.chatId, chatId));
+  // 消える会話を指す id だけ外す。抜き書きと日時は記憶に残す。
+  await db.transaction(async (tx) => {
+    await tx.update(memoriesTable).set({ sourceMessageId: null })
+      .where(eq(memoriesTable.chatId, chatId));
+    await tx.update(memoryCandidatesTable).set({ sourceMessageId: null })
+      .where(eq(memoryCandidatesTable.chatId, chatId));
+    await tx.delete(conversationHistoryTable).where(eq(conversationHistoryTable.chatId, chatId));
+  });
 }
 
-export async function loadMemories(chatId: number): Promise<string[]> {
-  const rows = await db
+export async function loadMemoryRows(chatId: number): Promise<Memory[]> {
+  return db
     .select()
     .from(memoriesTable)
     .where(eq(memoriesTable.chatId, chatId))
     .orderBy(desc(memoriesTable.createdAt));
+}
+
+export async function loadMemories(chatId: number): Promise<string[]> {
+  const rows = await loadMemoryRows(chatId);
   return rows.map((r) => r.content);
 }
 
