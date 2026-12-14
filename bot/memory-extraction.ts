@@ -4,16 +4,9 @@ import { and, eq } from "drizzle-orm";
 import { db, memoryCandidatesTable } from "../db";
 import { memoryTypes, type MemoryType } from "../memory-candidates";
 import { describeError, logger } from "../logger";
-import { loadHistory, loadMemories } from "./conversation-store";
+import { findQuoteSource, formatCandidateCard, normalizeQuote } from "../memory-source";
+import { loadHistoryRows, loadMemories } from "./conversation-store";
 import { openaiClient, textModel, textReasoningEffort } from "./openai-client";
-
-const MEMORY_LABELS: Record<MemoryType, string> = {
-  value: "価値観",
-  principle: "原則",
-  goal: "目標",
-  learning: "学び",
-  profile: "プロフィール",
-};
 
 function isMemoryType(value: unknown): value is MemoryType {
   return typeof value === "string" && memoryTypes.includes(value as MemoryType);
@@ -21,9 +14,8 @@ function isMemoryType(value: unknown): value is MemoryType {
 
 export async function extractMemoryCandidate(bot: TelegramBot, chatId: number): Promise<void> {
   try {
-    const history = await loadHistory(chatId);
+    const history = await loadHistoryRows(chatId, 12);
     const transcript = history
-      .slice(-12)
       .map((m) => `${m.role === "user" ? "ユーザー" : "凪"}: ${m.content}`)
       .join("\n");
 
@@ -46,7 +38,8 @@ export async function extractMemoryCandidate(bot: TelegramBot, chatId: number): 
       `・種類は ${memoryTypes.join(" / ")} のいずれか\n` +
       `・既存または確認中の情報と重複する場合、候補なしにする\n` +
       `・候補がなければ candidate を null にする\n` +
-      `JSONのみ返答: { "candidate": { "type": "goal", "content": "..." } | null }\n\n会話:\n${transcript}`;
+      `・quote には根拠になったユーザーの発言を言い換えずにそのまま一部抜き出す（100字まで）。凪の発言は使わない\n` +
+      `JSONのみ返答: { "candidate": { "type": "goal", "content": "...", "quote": "..." } | null }\n\n会話:\n${transcript}`;
 
     const res = await openaiClient.chat.completions.create({
       model: textModel,
@@ -64,22 +57,35 @@ export async function extractMemoryCandidate(bot: TelegramBot, chatId: number): 
 
     const raw = res.choices[0]?.message?.content ?? "";
     const json = raw.replace(/```json|```/g, "").trim();
-    const parsed = JSON.parse(json) as { candidate?: { type?: unknown; content?: unknown } | null };
+    const parsed = JSON.parse(json) as {
+      candidate?: { type?: unknown; content?: unknown; quote?: unknown } | null;
+    };
     const candidate = parsed.candidate;
     if (!candidate || !isMemoryType(candidate.type) || typeof candidate.content !== "string") return;
     const content = candidate.content.trim();
     if (!content || known.includes(content)) return;
 
+    // 本人の発言に無い抜き書きは、作り話かもしれないので候補にしない。
+    const quote = normalizeQuote(candidate.quote);
+    const source = quote ? findQuoteSource(history, quote) : null;
+    if (!quote || !source) {
+      logger.info({ chatId }, "Memory candidate skipped: quote not found in user messages");
+      return;
+    }
+
     const [created] = await db.insert(memoryCandidatesTable).values({
       chatId,
       type: candidate.type,
       content,
+      sourceQuote: quote,
+      sourceMessageId: source.id,
+      sourceAt: source.createdAt,
     }).returning();
     if (!created) return;
 
     await bot.sendMessage(
       chatId,
-      `記憶候補\n種類：${MEMORY_LABELS[candidate.type]}\n内容：${content}`,
+      formatCandidateCard({ type: candidate.type, content, quote, sourceAt: source.createdAt }),
       { reply_markup: { inline_keyboard: [[
         { text: "保存", callback_data: `memory:save:${created.id}` },
         { text: "見送り", callback_data: `memory:dismiss:${created.id}` },

@@ -36,6 +36,10 @@ Railwayの既存設定に合わせて、APIキーは `LLM_API_KEY`、モデル�
 - **見送り**: 候補を長期記憶へ追加しません。
 - 未操作の候補は `pending` のままで、応答プロンプトの長期記憶には含まれません。
 
+保存した記憶には出所を残します：`source`（`approved` / `explicit` / `legacy`。`explicit` はまだ使いません）、`source_quote`（根拠になった本人の発言の抜き書き、100字まで）、`source_message_id`、`source_at`（発言の日時）、`confirmed_at`（保存を押した日時）。
+`/memory` は番号と出所を表示し、根拠の無い記憶には「（出所なし）」と付けます。
+`/clear` のあとも `source_quote` と `source_at` は残り、消えた会話を指す `source_message_id` だけが空になります。
+
 マイグレーションは起動時に自動実行されます。適用済みの変更は `schema_migrations` テーブルで管理され、未適用のものだけ実行されます。既存の `memories` を削除せず、`type` 列と `memory_candidates` テーブルを追加します。手動で確認するときは `pnpm run db:migrate` を実行できます。
 
 ## ライフOS機能

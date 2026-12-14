@@ -4,10 +4,13 @@ import {
   conversationHistoryTable,
   db,
   memoriesTable,
+  memoryCandidatesTable,
   preferencesTable,
   projectsTable,
 } from "../db";
 import type { ConversationRole } from "../enum-values";
+import type { Memory } from "../memories";
+import type { HistoryRow } from "../memory-source";
 
 export async function loadHistory(
   chatId: number,
@@ -19,6 +22,17 @@ export async function loadHistory(
     .orderBy(desc(conversationHistoryTable.createdAt))
     .limit(40);
   return rows.reverse().map((r) => ({ role: r.role, content: r.content }));
+}
+
+// 根拠の発言を指せるように、id と日時も返す。古い順。
+export async function loadHistoryRows(chatId: number, limit: number): Promise<HistoryRow[]> {
+  const rows = await db
+    .select()
+    .from(conversationHistoryTable)
+    .where(eq(conversationHistoryTable.chatId, chatId))
+    .orderBy(desc(conversationHistoryTable.createdAt), desc(conversationHistoryTable.id))
+    .limit(limit);
+  return rows.reverse();
 }
 
 export async function appendMessage(
@@ -34,15 +48,26 @@ export async function appendMessage(
 }
 
 export async function clearHistory(chatId: number): Promise<void> {
-  await db.delete(conversationHistoryTable).where(eq(conversationHistoryTable.chatId, chatId));
+  // 消える会話を指す id だけ外す。抜き書きと日時は記憶に残す。
+  await db.transaction(async (tx) => {
+    await tx.update(memoriesTable).set({ sourceMessageId: null })
+      .where(eq(memoriesTable.chatId, chatId));
+    await tx.update(memoryCandidatesTable).set({ sourceMessageId: null })
+      .where(eq(memoryCandidatesTable.chatId, chatId));
+    await tx.delete(conversationHistoryTable).where(eq(conversationHistoryTable.chatId, chatId));
+  });
 }
 
-export async function loadMemories(chatId: number): Promise<string[]> {
-  const rows = await db
+export async function loadMemoryRows(chatId: number): Promise<Memory[]> {
+  return db
     .select()
     .from(memoriesTable)
     .where(eq(memoriesTable.chatId, chatId))
     .orderBy(desc(memoriesTable.createdAt));
+}
+
+export async function loadMemories(chatId: number): Promise<string[]> {
+  const rows = await loadMemoryRows(chatId);
   return rows.map((r) => r.content);
 }
 

@@ -7,6 +7,7 @@ import {
   clearHistory,
   loadHistory,
   loadMemories,
+  loadMemoryRows,
   loadPreferences,
   loadProjects,
 } from "./bot/conversation-store";
@@ -24,6 +25,7 @@ import {
 } from "./db";
 import { datetimeFunctionTool, formatCurrentDatetime } from "./datetime-tool";
 import { describeError, logger } from "./logger";
+import { formatMemoryLine } from "./memory-source";
 import {
   changeProjectStatus,
   parseProjectStatusChange,
@@ -92,11 +94,11 @@ export function startBot(): TelegramBot {
 
   bot.onText(/^\/memory(?:@\w+)?$/, async (msg) => {
     const chatId = msg.chat.id;
-    const mems = await loadMemories(chatId);
+    const mems = await loadMemoryRows(chatId);
     if (mems.length === 0) {
       await bot.sendMessage(chatId, "（まだ何も覚えていない）");
     } else {
-      await bot.sendMessage(chatId, `覚えていること：\n${mems.map((m) => `・${m}`).join("\n")}`);
+      await bot.sendMessage(chatId, `覚えていること：\n${mems.map(formatMemoryLine).join("\n")}`);
     }
   });
 
@@ -221,13 +223,20 @@ export function startBot(): TelegramBot {
       }
 
       if (action === "save") {
+        const confirmedAt = new Date();
         await db.transaction(async (tx) => {
           await tx.insert(memoriesTable).values({
             chatId,
             type: candidate.type,
             content: candidate.content,
+            // 根拠の無い古い候補は、今ある記憶と同じ扱いにする。
+            source: candidate.sourceQuote ? "approved" : "legacy",
+            sourceQuote: candidate.sourceQuote,
+            sourceMessageId: candidate.sourceMessageId,
+            sourceAt: candidate.sourceAt,
+            confirmedAt,
           });
-          await tx.update(memoryCandidatesTable).set({ status: "saved", resolvedAt: new Date() })
+          await tx.update(memoryCandidatesTable).set({ status: "saved", resolvedAt: confirmedAt })
             .where(eq(memoryCandidatesTable.id, candidateId));
         });
       } else {
