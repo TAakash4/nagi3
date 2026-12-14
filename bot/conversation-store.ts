@@ -8,6 +8,7 @@ import {
   projectsTable,
 } from "../db";
 import type { ConversationRole } from "../enum-values";
+import type { HistoryRow } from "../memory-source";
 
 export async function loadHistory(
   chatId: number,
@@ -19,6 +20,17 @@ export async function loadHistory(
     .orderBy(desc(conversationHistoryTable.createdAt))
     .limit(40);
   return rows.reverse().map((r) => ({ role: r.role, content: r.content }));
+}
+
+// 根拠の発言を指せるように、id と日時も返す。古い順。
+export async function loadHistoryRows(chatId: number, limit: number): Promise<HistoryRow[]> {
+  const rows = await db
+    .select()
+    .from(conversationHistoryTable)
+    .where(eq(conversationHistoryTable.chatId, chatId))
+    .orderBy(desc(conversationHistoryTable.createdAt), desc(conversationHistoryTable.id))
+    .limit(limit);
+  return rows.reverse();
 }
 
 export async function appendMessage(
