@@ -5,6 +5,7 @@ import test from "node:test";
 import {
   conversationRoles,
   memoryCandidateStatuses,
+  memorySources,
   memoryTypes,
   preferenceSources,
   projectStatuses,
@@ -16,6 +17,7 @@ const migrationsDir = new URL("./migrations/", import.meta.url);
 const constantsByColumn: Record<string, readonly string[]> = {
   "conversation_history.role": conversationRoles,
   "memories.type": memoryTypes,
+  "memories.source": memorySources,
   "memory_candidates.type": memoryTypes,
   "memory_candidates.status": memoryCandidateStatuses,
   "preferences.source": preferenceSources,
@@ -29,7 +31,7 @@ function readCheckInLists(): Record<string, string[]> {
   for (const file of files) {
     let table = "";
     for (const line of readFileSync(new URL(file, migrationsDir), "utf8").split("\n")) {
-      table = line.match(/CREATE TABLE IF NOT EXISTS "(\w+)"/)?.[1] ?? table;
+      table = line.match(/(?:CREATE TABLE IF NOT EXISTS|ALTER TABLE) "(\w+)"/)?.[1] ?? table;
       const check = line.match(/CHECK \("(\w+)" IN \(([^)]*)\)\)/);
       if (check) {
         found[`${table}.${check[1]}`] = [...check[2]!.matchAll(/'([^']*)'/g)].map((m) => m[1]!);
