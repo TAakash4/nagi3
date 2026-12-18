@@ -1,4 +1,5 @@
 import { redactSecrets } from "./logger";
+import { type ReasoningEffort } from "./reasoning-effort";
 
 export type SearchResponse = {
   status?: string;
@@ -65,10 +66,6 @@ export function parseSearchQuery(rawArguments: string): string | null {
 }
 
 export const searchMaxOutputTokens = 1200;
-
-// 推論するモデル（gpt-6-luna など）向けの推論の強さ。会話用と検索用で同じ値を使う。
-export const reasoningEfforts = ["none", "minimal", "low", "medium", "high"] as const;
-export type ReasoningEffort = (typeof reasoningEfforts)[number];
 
 // tool_choice の既定は "auto" で、モデルが「検索しなくても答えられる」と判断すると
 // 検索せずに手持ちの知識だけで答えてしまう。/search では必ず検索させる。
