@@ -1,5 +1,6 @@
 // 記憶の「出所」を扱う関数。DB は使わない（テストしやすくするため）。
-import type { ConversationRole, MemoryType } from "./enum-values";
+import type { ConversationHistory } from "./conversation-history";
+import type { MemoryType } from "./enum-values";
 
 const QUOTE_MAX_LENGTH = 100;
 const LIST_QUOTE_LENGTH = 20;
@@ -12,12 +13,8 @@ export const MEMORY_LABELS: Record<MemoryType, string> = {
   profile: "プロフィール",
 };
 
-export type HistoryRow = {
-  id: number;
-  role: ConversationRole;
-  content: string;
-  createdAt: Date;
-};
+// 会話履歴のうち、出所の照合に使う列。テーブルの型から取るので、列の型がずれない。
+export type HistoryRow = Pick<ConversationHistory, "id" | "role" | "content" | "createdAt">;
 
 // 前後の空白とカギ括弧を外して100字までにする。使えないものは null。
 export function normalizeQuote(value: unknown): string | null {

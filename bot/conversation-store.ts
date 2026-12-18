@@ -12,19 +12,15 @@ import type { ConversationRole } from "../enum-values";
 import type { Memory } from "../memories";
 import type { HistoryRow } from "../memory-source";
 
+// 応答に渡す直近40件。問い合わせは loadHistoryRows と共通で、役割と本文だけにする。
 export async function loadHistory(
   chatId: number,
-): Promise<Array<{ role: ConversationRole; content: string }>> {
-  const rows = await db
-    .select()
-    .from(conversationHistoryTable)
-    .where(eq(conversationHistoryTable.chatId, chatId))
-    .orderBy(desc(conversationHistoryTable.createdAt))
-    .limit(40);
-  return rows.reverse().map((r) => ({ role: r.role, content: r.content }));
+): Promise<Array<Pick<HistoryRow, "role" | "content">>> {
+  const rows = await loadHistoryRows(chatId, 40);
+  return rows.map((r) => ({ role: r.role, content: r.content }));
 }
 
-// 根拠の発言を指せるように、id と日時も返す。古い順。
+// 根拠の発言を指せるように、id と日時も返す。古い順。同時刻は id の大きい方を新しいとする。
 export async function loadHistoryRows(chatId: number, limit: number): Promise<HistoryRow[]> {
   const rows = await db
     .select()
